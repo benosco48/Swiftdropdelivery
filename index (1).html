@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SwiftDrop — Delivery Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#f7f5f0;--white:#ffffff;--ink:#0f0e0c;--muted:#8a877f;--border:#e4e0d8;
+--orange:#f26522;--orange2:#ff8c42;--green:#1db954;--green2:#16a34a;
+--amber:#f59e0b;--red:#e63946;--sidebar:#0f0e0c;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+
+/* ── SPLASH ── */
+#splash{
+  position:fixed;inset:0;z-index:9999;background:var(--ink);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;
+  transition:opacity 0.5s;
+}
+#splash.hide{opacity:0;pointer-events:none;}
+.splash-logo{display:flex;align-items:center;gap:14px;}
+.splash-mark{width:56px;height:56px;background:var(--orange);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:4px 4px 0 rgba(255,255,255,0.15);}
+.splash-name{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:white;letter-spacing:-1px;}
+.splash-name span{color:var(--orange);}
+.splash-spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,0.15);border-top-color:var(--orange);border-radius:50%;animation:spin 0.8s linear infinite;}
+.splash-msg{color:rgba(255,255,255,0.5);font-size:14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── HEADER ── */
+header{background:var(--white);border-bottom:2px solid var(--ink);padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:36px;height:36px;background:var(--orange);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:3px 3px 0 var(--ink);}
+.logo-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.5px;}
+.logo-name span{color:var(--orange);}
+.header-right{display:flex;align-items:center;gap:12px;}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--green2);background:#f0fdf4;border:1.5px solid var(--green);border-radius:20px;padding:4px 10px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{padding:8px 16px;border-radius:8px;border:2px solid transparent;background:transparent;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted);transition:all 0.15s;}
+.nav-tab:hover{color:var(--ink);background:var(--bg);}
+.nav-tab.active{background:var(--ink);color:white;border-color:var(--ink);}
+
+/* ── PAGES ── */
+.page{display:none;min-height:calc(100vh - 64px);}
+.page.active{display:block;}
+
+/* ── CUSTOMER ── */
+.customer-wrap{max-width:700px;margin:0 auto;padding:40px 20px;}
+.hero-label{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:white;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:20px;box-shadow:3px 3px 0 var(--ink);}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(30px,6vw,48px);font-weight:800;line-height:1.05;letter-spacing:-1px;margin-bottom:12px;}
+.hero-title .ul{text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:4px;}
+.hero-sub{color:var(--muted);font-size:16px;margin-bottom:32px;line-height:1.6;}
+.track-card{background:var(--white);border:2px solid var(--ink);border-radius:16px;padding:24px;margin-bottom:32px;box-shadow:5px 5px 0 var(--ink);}
+.track-card-label{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+.track-row{display:flex;gap:10px;}
+.track-in{flex:1;border:2px solid var(--border);border-radius:10px;padding:13px 16px;font-family:'Outfit',sans-serif;font-size:16px;font-weight:600;letter-spacing:2px;text-transform:uppercase;outline:none;background:var(--bg);color:var(--ink);transition:border-color 0.2s;}
+.track-in::placeholder{letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted);}
+.track-in:focus{border-color:var(--orange);}
+.track-go{padding:13px 22px;border-radius:10px;border:2px solid var(--ink);background:var(--orange);color:white;font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:all 0.15s;white-space:nowrap;}
+.track-go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+.sample-wrap{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.sample-lbl{font-size:12px;color:var(--muted);}
+.chip{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;border:2px solid var(--border);background:var(--bg);color:var(--ink);transition:all 0.15s;}
+.chip:hover{border-color:var(--orange);color:var(--orange);}
+
+/* ── ORDER RESULT ── */
+#customerResult{animation:slideUp 0.35s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.order-card{background:var(--white);border:2px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);margin-bottom:20px;}
+.order-top{padding:20px 24px;background:var(--ink);color:white;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.order-id-lbl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:0.5;margin-bottom:2px;}
+.order-id-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;}
+.status-badge{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:700;letter-spacing:0.5px;border:2px solid;}
+.status-badge.pending{background:rgba(245,158,11,0.15);color:var(--amber);border-color:var(--amber);}
+.status-badge.picked_up{background:rgba(37,99,235,0.15);color:#60a5fa;border-color:#60a5fa;}
+.status-badge.in_transit{background:rgba(242,101,34,0.2);color:var(--orange2);border-color:var(--orange2);}
+.status-badge.out_for_delivery{background:rgba(245,158,11,0.2);color:var(--amber);border-color:var(--amber);}
+.status-badge.delivered{background:rgba(29,185,84,0.15);color:var(--green);border-color:var(--green);}
+.status-badge.failed{background:rgba(230,57,70,0.15);color:var(--red);border-color:var(--red);}
+.order-body{padding:24px;}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.meta-item .ml{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;}
+.meta-item .mv{font-size:15px;font-weight:600;}
+.eta-bar{background:linear-gradient(135deg,#fff8f0,#fff3e8);border:2px solid var(--orange);border-radius:12px;padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:14px;}
+.eta-icon{font-size:28px;}
+.eta-label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px;}
+.eta-val{font-size:18px;font-weight:700;color:var(--orange);}
+.progress-track{margin-bottom:24px;}
+.progress-label{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;font-weight:600;}
+.progress-steps{display:flex;align-items:center;margin-bottom:8px;}
+.ps{display:flex;flex-direction:column;align-items:center;flex:1;}
+.ps-dot{width:28px;height:28px;border-radius:50%;border:3px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1;transition:all 0.3s;}
+.ps-dot.done{background:var(--green);border-color:var(--green);color:white;}
+.ps-dot.active{background:var(--orange);border-color:var(--orange);color:white;box-shadow:0 0 0 4px rgba(242,101,34,0.2);}
+.ps-line{flex:1;height:3px;background:var(--border);margin-top:-14px;}
+.ps-line.done{background:var(--green);}
+.ps-names{display:flex;}
+.ps-name{flex:1;text-align:center;font-size:10px;color:var(--muted);margin-top:6px;font-weight:600;line-height:1.3;}
+.ps-name.active{color:var(--orange);}
+.ps-name.done{color:var(--green2);}
+.tl-title{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;font-weight:700;}
+.tl{position:relative;padding-left:28px;}
+.tl::before{content:'';position:absolute;left:10px;top:8px;bottom:8px;width:2px;background:var(--border);}
+.tl-row{position:relative;margin-bottom:18px;}
+.tl-row:last-child{margin-bottom:0;}
+.tl-dot{position:absolute;left:-28px;top:3px;width:18px;height:18px;border-radius:50%;border:3px solid var(--bg);z-index:2;}
+.tl-dot.done{background:var(--green);}
+.tl-dot.active{background:var(--orange);animation:throb 2s infinite;}
+.tl-dot.pending{background:var(--border);}
+@keyframes throb{0%,100%{box-shadow:0 0 0 3px rgba(242,101,34,0.2);}50%{box-shadow:0 0 0 7px rgba(242,101,34,0.1);}}
+.tl-time{font-size:11px;color:var(--muted);margin-bottom:2px;}
+.tl-ev{font-size:15px;font-weight:600;}
+.tl-desc{font-size:13px;color:var(--muted);}
+.driver-card{background:var(--bg);border:2px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:14px;margin-bottom:24px;}
+.driver-avatar{width:48px;height:48px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid var(--ink);flex-shrink:0;}
+.driver-name{font-size:16px;font-weight:700;}
+.driver-meta{font-size:13px;color:var(--muted);}
+.call-btn{margin-left:auto;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--white);font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;}
+.call-btn:hover{background:var(--ink);color:white;}
+.pod-card{background:#f0fdf4;border:2px solid var(--green);border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;}
+.pod-icon{font-size:28px;}
+.pod-title{font-size:15px;font-weight:700;color:var(--green2);}
+.pod-desc{font-size:13px;color:var(--muted);}
+.pod-photo{margin-top:12px;max-width:100%;border-radius:10px;border:2px solid var(--border);display:block;}
+.notif-section{margin-top:20px;}
+.notif-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:12px;}
+.notif-item{background:var(--white);border:2px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:flex-start;gap:12px;}
+.notif-icon{font-size:18px;margin-top:2px;}
+.notif-text{font-size:14px;font-weight:500;}
+.notif-time{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* ── ADMIN / DRIVER LAYOUT ── */
+.app-layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 64px);}
+.sidebar{background:var(--sidebar);color:white;padding:24px 16px;border-right:2px solid #222;}
+.sb-section{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#555;margin:20px 0 8px;padding:0 8px;}
+.sb-section:first-child{margin-top:0;}
+.sb-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#888;font-size:14px;font-weight:500;cursor:pointer;transition:all 0.15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;}
+.sb-link:hover{background:rgba(255,255,255,0.06);color:white;}
+.sb-link.active{background:var(--orange);color:white;}
+.sb-icon{font-size:16px;width:20px;text-align:center;}
+.admin-content{padding:28px 24px;overflow-y:auto;background:var(--bg);}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.page-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-bottom:28px;}
+.scard{background:var(--white);border:2px solid var(--ink);border-radius:12px;padding:18px;box-shadow:3px 3px 0 var(--ink);}
+.scard-val{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;margin-bottom:4px;}
+.scard-label{font-size:12px;color:var(--muted);font-weight:600;}
+.tbl-wrap{background:var(--white);border:2px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 var(--ink);}
+.tbl-top{padding:16px 20px;border-bottom:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.tbl-ttl{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.search-in{border:2px solid var(--border);border-radius:8px;padding:8px 14px;font-family:'Outfit',sans-serif;font-size:14px;outline:none;width:200px;background:var(--bg);}
+.search-in:focus{border-color:var(--orange);}
+table{width:100%;border-collapse:collapse;}
+th{padding:11px 16px;text-align:left;font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-weight:700;border-bottom:2px solid var(--border);}
+td{padding:13px 16px;font-size:14px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#fafaf8;}
+.td-id{font-weight:800;font-size:13px;letter-spacing:1px;color:var(--orange);}
+.td-muted{color:var(--muted);font-size:13px;}
+.act-btn{padding:5px 12px;border-radius:6px;border:2px solid var(--border);background:transparent;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;margin-right:4px;}
+.act-btn:hover{border-color:var(--orange);color:var(--orange);}
+.act-del{color:var(--red);}
+.act-del:hover{border-color:var(--red);color:var(--red);}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.modal-bg.open{opacity:1;pointer-events:all;}
+.modal{background:var(--white);border:3px solid var(--ink);border-radius:18px;padding:28px;width:100%;max-width:500px;box-shadow:8px 8px 0 var(--ink);transform:scale(0.95) translateY(10px);transition:transform 0.25s;max-height:92vh;overflow-y:auto;}
+.modal-bg.open .modal{transform:scale(1) translateY(0);}
+.modal-ttl{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px;}
+.fg{margin-bottom:14px;}
+.fl{display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.fi,.fs{width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;font-family:'Outfit',sans-serif;font-size:15px;outline:none;background:var(--bg);color:var(--ink);transition:border-color 0.2s;}
+.fi:focus,.fs:focus{border-color:var(--orange);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.btn-cancel{flex:1;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--bg);font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;cursor:pointer;}
+.btn-save{flex:2;padding:12px;border-radius:10px;border:2px solid var(--ink);background:var(--orange);color:white;font-family:'Outfit',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:all 0.15s;}
+.btn-save:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+.btn-save:disabled{opacity:0.55;cursor:not-allowed;transform:none;box-shadow:none;}
+.pod-upload{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:border-color 0.2s;margin-bottom:12px;}
+.pod-upload:hover{border-color:var(--orange);}
+.pod-upload input{display:none;}
+.upload-bar-wrap{display:none;margin-bottom:12px;}
+.upload-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.upload-fill{height:100%;background:var(--orange);border-radius:3px;width:0%;transition:width 0.2s;}
+.upload-lbl{font-size:12px;color:var(--muted);margin-bottom:5px;}
+
+/* ── DRIVER CARDS ── */
+.driver-panel{display:grid;gap:16px;}
+.dcard{background:var(--white);border:2px solid var(--ink);border-radius:14px;padding:20px;box-shadow:4px 4px 0 var(--ink);}
+.dcard-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+.update-status-btn{padding:6px 14px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:white;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.update-status-btn:hover{background:var(--orange);border-color:var(--orange);}
+
+/* ── CHAT ── */
+.chat-fab{position:fixed;bottom:28px;right:24px;z-index:900;width:58px;height:58px;border-radius:50%;background:var(--orange);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform 0.2s;}
+.chat-fab:active{transform:scale(0.92);}
+.chat-window{position:fixed;bottom:100px;right:24px;z-index:901;width:320px;max-height:480px;background:var(--white);border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(20px) scale(0.95);transition:all 0.25s;}
+.chat-window.open{opacity:1;pointer-events:all;transform:translateY(0) scale(1);}
+.chat-head{background:var(--ink);color:white;border-radius:14px 14px 0 0;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+.chat-head-left{display:flex;align-items:center;gap:10px;}
+.chat-avatar{width:36px;height:36px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.chat-name{font-weight:700;font-size:15px;}
+.chat-status-txt{font-size:11px;color:#4ade80;font-weight:600;}
+.chat-close{background:none;border:none;color:white;font-size:20px;cursor:pointer;opacity:0.6;line-height:1;}
+.chat-close:hover{opacity:1;}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:300px;}
+.msg{max-width:82%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.45;}
+.msg.bot{background:var(--bg);border:2px solid var(--border);align-self:flex-start;border-radius:4px 14px 14px 14px;}
+.msg.user-msg{background:var(--orange);color:white;align-self:flex-end;border-radius:14px 4px 14px 14px;}
+.msg-time{font-size:10px;color:var(--muted);margin-top:2px;}
+.chat-input-row{display:flex;gap:8px;padding:12px;border-top:2px solid var(--border);}
+.chat-in{flex:1;border:2px solid var(--border);border-radius:10px;padding:9px 12px;font-family:'Outfit',sans-serif;font-size:14px;outline:none;}
+.chat-in:focus{border-color:var(--orange);}
+.chat-send{padding:9px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--orange);color:white;font-size:16px;cursor:pointer;font-weight:700;}
+.typing{display:flex;gap:4px;align-items:center;padding:10px 14px;}
+.typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:0.2s;}
+.typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,80%,100%{opacity:0.3;}40%{opacity:1;}}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--ink);color:white;border-radius:10px;padding:12px 24px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;z-index:9999;transition:all 0.3s;white-space:nowrap;box-shadow:4px 4px 0 var(--orange);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 24px;}
+.es-icon{font-size:48px;margin-bottom:12px;}
+.es-title{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+.es-sub{font-size:14px;color:var(--muted);}
+
+@media(max-width:680px){
+  .app-layout{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .meta-grid,.frow{grid-template-columns:1fr;}
+  .track-row{flex-direction:column;}
+  .chat-window{width:calc(100vw - 32px);right:16px;}
+  .header-right{gap:6px;}
+  .live-badge{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SPLASH SCREEN ══ -->
+<div id="splash">
+  <div class="splash-logo">
+    <div class="splash-mark">📦</div>
+    <div class="splash-name">Swift<span>Drop</span></div>
+  </div>
+  <div class="splash-spinner"></div>
+  <div class="splash-msg" id="splashMsg">Connecting to Firebase...</div>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">📦</div>
+    <div class="logo-name">Swift<span>Drop</span></div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><span class="live-dot"></span> Live Sync</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" id="nt-customer" onclick="showPage('customer')">Track Order</button>
+      <button class="nav-tab" id="nt-driver" onclick="showPage('driver')">Pilot</button>
+      <button class="nav-tab" id="nt-admin" onclick="showPage('admin')">Admin</button>
+    </div>
+  </div>
+</header>
+
+<!-- ══ CUSTOMER PAGE ══ -->
+<div class="page active" id="page-customer">
+  <div class="customer-wrap">
+    <div class="hero-label">📦 Live Parcel Tracking</div>
+    <h1 class="hero-title">Track your <span class="ul">delivery</span>,<br>anytime.</h1>
+    <p class="hero-sub">Enter your order ID for real-time updates, ETA, and pilot details. Need help? <a href="#" onclick="openChat()" style="color:var(--orange);font-weight:700;text-decoration:none;">Chat with us →</a></p>
+
+    <div style="display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;">
+      <a href="https://wa.me/14026291422" target="_blank" style="text-decoration:none;flex:1;min-width:140px;">
+        <div style="background:#25D366;border:2px solid var(--ink);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:3px 3px 0 var(--ink);">
+          <span style="font-size:22px;">💬</span>
+          <div><div style="font-size:11px;color:rgba(255,255,255,0.75);font-weight:600;text-transform:uppercase;letter-spacing:1px;">WhatsApp</div><div style="font-size:14px;font-weight:700;color:white;">Chat with us</div></div>
+        </div>
+      </a>
+      <a href="mailto:deliverydebitcard@yahoo.com" style="text-decoration:none;flex:1;min-width:140px;">
+        <div style="background:var(--white);border:2px solid var(--ink);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:3px 3px 0 var(--ink);">
+          <span style="font-size:22px;">✉️</span>
+          <div><div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;">Email Us</div><div style="font-size:13px;font-weight:700;color:var(--ink);">deliverydebitcard&#64;yahoo&#46;com</div></div>
+        </div>
+      </a>
+    </div>
+
+    <div class="track-card">
+      <div class="track-card-label">Order Tracking ID</div>
+      <div class="track-row">
+        <input class="track-in" id="custInput" placeholder="e.g. ORD1001" maxlength="14"
+          oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')trackOrder()">
+        <button class="track-go" onclick="trackOrder()">Track →</button>
+      </div>
+      <div class="sample-wrap" id="sampleChips">
+        <span class="sample-lbl">Loading...</span>
+      </div>
+    </div>
+    <div id="customerResult"></div>
+  </div>
+</div>
+
+<!-- ══ DRIVER PAGE ══ -->
+<div class="page" id="page-driver">
+  <div class="app-layout">
+    <div class="sidebar">
+      <div class="sb-section">Pilot</div>
+      <button class="sb-link active" onclick="driverTab(this,'assigned')"><span class="sb-icon">📋</span>My Deliveries</button>
+      <button class="sb-link" onclick="driverTab(this,'completed')"><span class="sb-icon">✅</span>Completed</button>
+      <div class="sb-section">Tools</div>
+      <button class="sb-link" onclick="openPodModal()"><span class="sb-icon">📸</span>Upload POD</button>
+    </div>
+    <div class="admin-content">
+      <div id="driver-tab-assigned">
+        <div class="page-header"><div class="page-title">My Deliveries</div></div>
+        <div class="driver-panel" id="driverAssigned">
+          <div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">Loading...</div></div>
+        </div>
+      </div>
+      <div id="driver-tab-completed" style="display:none;">
+        <div class="page-header"><div class="page-title">Completed Today</div></div>
+        <div class="driver-panel" id="driverCompleted">
+          <div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN PAGE ══ -->
+<div class="page" id="page-admin">
+  <div class="app-layout">
+    <div class="sidebar">
+      <div class="sb-section">Overview</div>
+      <button class="sb-link active" onclick="adminTab(this,'dash')"><span class="sb-icon">📊</span>Dashboard</button>
+      <button class="sb-link" onclick="adminTab(this,'orders')"><span class="sb-icon">📦</span>All Orders</button>
+      <div class="sb-section">Management</div>
+      <button class="sb-link" onclick="openAddModal()"><span class="sb-icon">➕</span>New Order</button>
+      <button class="sb-link" onclick="adminTab(this,'drivers')"><span class="sb-icon">🚚</span>Pilots</button>
+      <button class="sb-link" onclick="adminTab(this,'reports')"><span class="sb-icon">📈</span>Reports</button>
+    </div>
+    <div class="admin-content">
+
+      <!-- DASH -->
+      <div id="admin-tab-dash">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <button class="track-go" style="font-size:14px;padding:10px 18px;" onclick="openAddModal()">+ New Order</button>
+        </div>
+        <div class="stats-row" id="statsRow">
+          <div class="scard"><div class="scard-val">—</div><div class="scard-label">Loading...</div></div>
+        </div>
+        <div class="tbl-wrap">
+          <div class="tbl-top">
+            <div class="tbl-ttl">Recent Orders</div>
+            <input class="search-in" placeholder="Search orders..." oninput="filterTbl(this.value)">
+          </div>
+          <div style="overflow-x:auto;"><table><thead><tr>
+            <th>Order ID</th><th>Customer</th><th>Address</th><th>Driver</th><th>Status</th><th>ETA</th><th>Actions</th>
+          </tr></thead><tbody id="tblBody"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- ALL ORDERS -->
+      <div id="admin-tab-orders" style="display:none;">
+        <div class="page-header">
+          <div class="page-title">All Orders</div>
+          <button class="track-go" style="font-size:14px;padding:10px 18px;" onclick="openAddModal()">+ New Order</button>
+        </div>
+        <div class="tbl-wrap">
+          <div class="tbl-top">
+            <div class="tbl-ttl">Orders Registry</div>
+            <input class="search-in" placeholder="Search..." oninput="filterTbl(this.value)">
+          </div>
+          <div style="overflow-x:auto;"><table><thead><tr>
+            <th>Order ID</th><th>Customer</th><th>Address</th><th>Driver</th><th>Status</th><th>ETA</th><th>Actions</th>
+          </tr></thead><tbody id="tblBody2"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- PILOTS -->
+      <div id="admin-tab-drivers" style="display:none;">
+        <div class="page-header"><div class="page-title">Pilots</div></div>
+        <div class="stats-row">
+          <div class="scard"><div class="scard-val">3</div><div class="scard-label">Total Pilots</div></div>
+          <div class="scard"><div class="scard-val" style="color:var(--green)" id="drActiveCount">0</div><div class="scard-label">Active Today</div></div>
+        </div>
+        <div class="tbl-wrap"><div style="overflow-x:auto;"><table><thead><tr>
+          <th>Pilot</th><th>Vehicle</th><th>Phone</th><th>Active Orders</th><th>Completed</th>
+        </tr></thead><tbody id="driversTbl"></tbody></table></div></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div id="admin-tab-reports" style="display:none;">
+        <div class="page-header"><div class="page-title">Reports</div></div>
+        <div class="stats-row">
+          <div class="scard"><div class="scard-val" style="color:var(--green)">91%</div><div class="scard-label">On-Time Rate</div></div>
+          <div class="scard"><div class="scard-val" style="color:var(--orange)" id="rptDelivered">0</div><div class="scard-label">Delivered Today</div></div>
+          <div class="scard"><div class="scard-val" style="color:var(--red)" id="rptFailed">0</div><div class="scard-label">Failed Attempts</div></div>
+          <div class="scard"><div class="scard-val">2.4h</div><div class="scard-label">Avg Delivery Time</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ ORDER MODAL ══ -->
+<div class="modal-bg" id="orderModal" onclick="closeOutside(event,'orderModal')">
+  <div class="modal">
+    <div class="modal-ttl" id="modalTtl">New Order</div>
+    <input type="hidden" id="editOrdId">
+    <div class="frow">
+      <div class="fg"><label class="fl">Order ID</label><input class="fi" id="fId" placeholder="ORD1005" style="text-transform:uppercase;letter-spacing:1px;"></div>
+      <div class="fg"><label class="fl">Customer Name</label><input class="fi" id="fCust" placeholder="John Doe"></div>
+    </div>
+    <div class="fg"><label class="fl">Delivery Address</label><input class="fi" id="fAddr" placeholder="123 Main Street, City"></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Phone</label><input class="fi" id="fPhone" placeholder="+233 20 000 0000"></div>
+      <div class="fg"><label class="fl">Package Description</label><input class="fi" id="fPkg" placeholder="Electronics, 2kg"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">Assign Pilot</label>
+        <select class="fs" id="fDriver">
+          <option value="">Unassigned</option>
+          <option value="James Okafor">James Okafor</option>
+          <option value="Maria Santos">Maria Santos</option>
+          <option value="Kwame Mensah">Kwame Mensah</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Status</label>
+        <select class="fs" id="fStatus">
+          <option value="pending">📋 Pending</option>
+          <option value="picked_up">🚚 Picked Up</option>
+          <option value="in_transit">🔄 In Transit</option>
+          <option value="out_for_delivery">📍 Out for Delivery</option>
+          <option value="delivered">✅ Delivered</option>
+          <option value="failed">❌ Failed</option>
+        </select>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">ETA</label><input class="fi" id="fEta" placeholder="Today 3:00 PM"></div>
+      <div class="fg"><label class="fl">Notes</label><input class="fi" id="fNotes" placeholder="Leave at door"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('orderModal')">Cancel</button>
+      <button class="btn-save" id="btnSaveOrder" onclick="saveOrder()">Save Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ POD MODAL ══ -->
+<div class="modal-bg" id="podModal" onclick="closeOutside(event,'podModal')">
+  <div class="modal">
+    <div class="modal-ttl">📸 Proof of Delivery</div>
+    <div class="fg"><label class="fl">Select Order</label>
+      <select class="fs" id="podOrderSel"></select>
+    </div>
+    <div class="pod-upload" onclick="document.getElementById('podFile').click()">
+      <div style="font-size:36px;margin-bottom:8px;">📸</div>
+      <div style="font-weight:700;margin-bottom:4px;">Tap to upload photo</div>
+      <div style="font-size:13px;color:var(--muted);">Photo of signed receipt or delivered package</div>
+      <input type="file" id="podFile" accept="image/*" onchange="handlePOD(this)">
+    </div>
+    <div id="podPreview" style="display:none;text-align:center;margin-bottom:12px;">
+      <img id="podImg" style="max-width:100%;border-radius:10px;border:2px solid var(--border);">
+    </div>
+    <div class="upload-bar-wrap" id="uploadBarWrap">
+      <div class="upload-lbl" id="uploadLbl">Uploading photo...</div>
+      <div class="upload-bar"><div class="upload-fill" id="uploadFill"></div></div>
+    </div>
+    <div class="fg"><label class="fl">Recipient Name / Notes</label><input class="fi" id="podNotes" placeholder="Signed by: Jane Doe"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('podModal')">Cancel</button>
+      <button class="btn-save" id="btnSavePOD" onclick="savePOD()">Confirm Delivery</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STATUS MODAL ══ -->
+<div class="modal-bg" id="statusModal" onclick="closeOutside(event,'statusModal')">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-ttl">Update Status</div>
+    <input type="hidden" id="statusOrdId">
+    <div class="fg"><label class="fl">New Status</label>
+      <select class="fs" id="statusSel">
+        <option value="pending">📋 Pending</option>
+        <option value="picked_up">🚚 Picked Up</option>
+        <option value="in_transit">🔄 In Transit</option>
+        <option value="out_for_delivery">📍 Out for Delivery</option>
+        <option value="delivered">✅ Delivered</option>
+        <option value="failed">❌ Failed</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('statusModal')">Cancel</button>
+      <button class="btn-save" id="btnStatusUpdate" onclick="confirmStatusUpdate()">Update</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ CHAT ══ -->
+<div class="chat-fab" onclick="toggleChat()">💬</div>
+<div class="chat-window" id="chatWindow">
+  <div class="chat-head">
+    <div class="chat-head-left">
+      <div class="chat-avatar">📦</div>
+      <div><div class="chat-name">SwiftDrop Support</div><div class="chat-status-txt">● Online now</div></div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-input-row">
+    <input class="chat-in" id="chatIn" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script type="module">
+// ══════════════════════════════════════════════
+//  FIREBASE — pre-configured, ready to go
+// ══════════════════════════════════════════════
+import { initializeApp }          from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, collection, doc, setDoc, deleteDoc,
+         onSnapshot, serverTimestamp, query, orderBy }
+                                   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { getStorage, ref as sRef,
+         uploadBytesResumable, getDownloadURL }
+                                   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js';
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyCNYjf-9BVTIOxlw6NLh2CVHTs4obLoUH0",
+  authDomain:        "swiftdrop-3643c.firebaseapp.com",
+  projectId:         "swiftdrop-3643c",
+  storageBucket:     "swiftdrop-3643c.firebasestorage.app",
+  messagingSenderId: "931082067514",
+  appId:             "1:931082067514:web:6381a6941f4e1e93fa9f03",
+  measurementId:     "G-ZLZTGKWZEG"
+};
+
+// ── CONSTANTS ──────────────────────────────────
+const PASSWORDS = { admin:'swift2024', driver:'pilot2024' };
+const unlocked  = { admin:false, driver:false };
+const SL = {
+  pending:'📋 Pending', picked_up:'🚚 Picked Up', in_transit:'🔄 In Transit',
+  out_for_delivery:'📍 Out for Delivery', delivered:'✅ Delivered', failed:'❌ Failed'
+};
+const STEPS   = ['pending','picked_up','in_transit','out_for_delivery','delivered'];
+const DRIVERS = [
+  { name:'James Okafor',  vehicle:'Toyota HiAce — KNB 201A',    phone:'+233 24 555 1001' },
+  { name:'Maria Santos',  vehicle:'Ford Transit — KNB 202A',     phone:'+233 24 555 1002' },
+  { name:'Kwame Mensah',  vehicle:'Mitsubishi L300 — KNB 203A',  phone:'+233 24 555 1003' },
+];
+const BOT_REPLIES = [
+  "Thanks for reaching out! Share your Order ID and we'll check it right away. 😊",
+  "Got it! Let me look that up for you. One moment.",
+  "Our team is on it! Typical delivery takes 1–3 hours after dispatch.",
+  "If your order is delayed, share your Order ID and we'll escalate it to your pilot immediately.",
+  "You can also reach us on WhatsApp for faster support! Tap the green button at the top.",
+  "Is there anything else I can help you with today?",
+  "We're sorry to hear that! Share your Order ID and we'll sort it out ASAP. 🙏",
+];
+
+// ── STATE ──────────────────────────────────────
+let db, storage;
+let orders    = [];
+let podFile   = null;
+let chatOpen  = false;
+let botIdx    = 0;
+
+// ── UTILS ──────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeOutside(e,id){ if(e.target===document.getElementById(id)) closeModal(id); }
+function nowTime(){ return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function nowFull(){ return 'Today '+nowTime(); }
+
+// expose to inline onclick handlers
+window.closeModal   = closeModal;
+window.closeOutside = closeOutside;
+
+// ── BOOT ──────────────────────────────────────
+(async () => {
+  setSplash('Connecting to Firebase...');
+  try {
+    const app = initializeApp(firebaseConfig);
+    db      = getFirestore(app);
+    storage = getStorage(app);
+    setSplash('Loading orders...');
+    startListeners();
+    setTimeout(hideSplash, 3000);
+  } catch(err) {
+    setSplash('Connection failed: ' + err.message);
+    setTimeout(hideSplash, 5000);
+    console.error(err);
+  }
+})();
+
+function setSplash(msg){ const el=document.getElementById('splashMsg'); if(el) el.textContent=msg; }
+function hideSplash(){
+  const s = document.getElementById('splash');
+  if(!s) return;
+  s.classList.add('hide');
+  setTimeout(()=>{ s.style.display='none'; }, 500);
+  toast('Connected! Real-time sync active.');
+}
+
+// ── REAL-TIME LISTENERS ────────────────────────
+function startListeners(){
+  // Orders - no orderBy needed, sort client side to avoid index errors
+  onSnapshot(collection(db,'orders'), snap=>{
+    orders = snap.docs.map(d=>({...d.data(), id:d.id}));
+    orders.sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));
+    onOrdersUpdate();
+  }, err=>{ console.error('Orders error:', err); });
+
+  // Chat - no orderBy, sort client side
+  onSnapshot(collection(db,'chats'), snap=>{
+    const msgs = document.getElementById('chatMsgs');
+    if(!msgs) return;
+    const all = snap.docs.map(d=>d.data()).sort((a,b)=>((a.time&&a.time.seconds)||0)-((b.time&&b.time.seconds)||0));
+    msgs.innerHTML = '';
+    all.forEach(m=>appendMsgEl(m.text, m.sender, m.timeStr||''));
+    msgs.scrollTop = msgs.scrollHeight;
+  }, ()=>{});
+}
+
+function onOrdersUpdate(){
+  updateSampleChips();
+  // Re-render whichever panel is active
+  if(document.getElementById('page-admin').classList.contains('active'))  renderAdmin();
+  if(document.getElementById('page-driver').classList.contains('active')) renderDriver();
+}
+
+// ── SAMPLE CHIPS ──────────────────────────────
+function updateSampleChips(){
+  const w = document.getElementById('sampleChips');
+  if(!w) return;
+  if(orders.length === 0){
+    w.innerHTML='<span class="sample-lbl">No orders yet — create one in Admin</span>'; return;
+  }
+  w.innerHTML = '<span class="sample-lbl">Try:</span>' +
+    orders.slice(0,5).map(o=>`<span class="chip" onclick="qt('${o.id}')">${o.id}</span>`).join('');
+}
+
+// ── NAV ────────────────────────────────────────
+function requirePin(role, cb){
+  if(unlocked[role]){ cb(); return; }
+  const pin = prompt(`🔒 Enter ${role==='admin'?'Admin':'Pilot'} password:`);
+  if(pin === PASSWORDS[role]){ unlocked[role]=true; cb(); }
+  else if(pin !== null) toast('❌ Wrong password!');
+}
+
+window.showPage = function(id){
+  if(id==='admin'){  requirePin('admin',  ()=>_showPage('admin'));  return; }
+  if(id==='driver'){ requirePin('driver', ()=>_showPage('driver')); return; }
+  _showPage(id);
+};
+
+function _showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  ['customer','driver','admin'].forEach(n=>{
+    document.getElementById('nt-'+n).classList.toggle('active', n===id);
+  });
+  if(id==='admin')  renderAdmin();
+  if(id==='driver') renderDriver();
+}
+
+// ── CUSTOMER TRACK ─────────────────────────────
+window.qt = function(code){ document.getElementById('custInput').value=code; trackOrder(); };
+
+window.trackOrder = function(){
+  const raw = document.getElementById('custInput').value.trim().toUpperCase().replace(/[-\s]/g,'');
+  if(!raw){ toast('Please enter an Order ID'); return; }
+  const o   = orders.find(x => x.id.replace(/[-\s]/g,'') === raw);
+  const res = document.getElementById('customerResult');
+  if(!o){
+    res.innerHTML=`<div class="order-card">
+      <div class="order-top"><div>
+        <div class="order-id-lbl">Not Found</div>
+        <div class="order-id-val">🔍 ${raw}</div>
+      </div></div>
+      <div class="order-body" style="text-align:center;padding:32px 24px;">
+        <div style="font-size:48px;margin-bottom:12px;">📭</div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:8px;">No order found</div>
+        <div style="color:var(--muted);">Check the ID and try again, or contact support.</div>
+      </div></div>`;
+    return;
+  }
+  renderOrderResult(o, res);
+  res.scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+function renderOrderResult(o, container){
+  const si   = STEPS.indexOf(o.status);
+  const prog = STEPS.map((s,i)=>{
+    const dot = `<div class="ps"><div class="ps-dot ${i<si?'done':i===si?'active':''}"></div></div>`;
+    return i<STEPS.length-1 ? dot+`<div class="ps-line ${i<si?'done':''}"></div>` : dot;
+  }).join('');
+  const names    = ['Pending','Picked Up','In Transit','Out for Del.','Delivered'];
+  const nameRow  = STEPS.map((s,i)=>`<div class="ps-name ${i<si?'done':i===si?'active':''}">${names[i]}</div>`).join('');
+  const timeline = (o.timeline||[]).map(t=>`
+    <div class="tl-row">
+      <div class="tl-dot ${t.state}"></div>
+      <div class="tl-time">${t.time}</div>
+      <div class="tl-ev" style="color:${t.state==='pending'?'var(--muted)':'var(--ink)'}">${t.ev}</div>
+      ${t.desc?`<div class="tl-desc">${t.desc}</div>`:''}
+    </div>`).join('');
+
+  const driverBlock = o.driver ? `
+    <div class="driver-card">
+      <div class="driver-avatar">🧑‍✈️</div>
+      <div><div class="driver-name">${o.driver}</div><div class="driver-meta">Your delivery pilot</div></div>
+      <button class="call-btn" onclick="toast('Calling driver... 📞')">📞 Call</button>
+    </div>` : '';
+
+  let podBlock = '';
+  if(o.pod){
+    podBlock = `<div class="pod-card">
+      <div class="pod-icon">✅</div>
+      <div><div class="pod-title">Proof of Delivery</div><div class="pod-desc">${o.pod.notes||'Delivery confirmed'} · ${o.pod.time||''}</div></div>
+    </div>
+    ${o.pod.imgUrl ? `<img class="pod-photo" src="${o.pod.imgUrl}" alt="Proof of delivery">` : ''}`;
+  }
+
+  const notifs = (o.timeline||[]).filter(t=>t.state==='done'||t.state==='active').reverse().slice(0,3)
+    .map(t=>`<div class="notif-item">
+      <div class="notif-icon">${t.state==='done'?'✅':'🔔'}</div>
+      <div><div class="notif-text">${t.ev}</div><div class="notif-time">${t.time}</div></div>
+    </div>`).join('');
+
+  container.innerHTML = `
+  <div class="order-card">
+    <div class="order-top">
+      <div><div class="order-id-lbl">Order ID</div><div class="order-id-val">${o.id}</div></div>
+      <div class="status-badge ${o.status}">${SL[o.status]||o.status}</div>
+    </div>
+    <div class="order-body">
+      <div class="meta-grid">
+        <div class="meta-item"><div class="ml">Customer</div><div class="mv">${o.customer}</div></div>
+        <div class="meta-item"><div class="ml">Package</div><div class="mv">${o.pkg||'—'}</div></div>
+        <div class="meta-item"><div class="ml">Delivery Address</div><div class="mv">${o.address}</div></div>
+        <div class="meta-item"><div class="ml">Notes</div><div class="mv">${o.notes||'—'}</div></div>
+      </div>
+      ${o.status!=='delivered'&&o.status!=='failed' ? `
+        <div class="eta-bar">
+          <div class="eta-icon">🕐</div>
+          <div><div class="eta-label">Estimated Delivery</div><div class="eta-val">${o.eta||'TBD'}</div></div>
+        </div>` : ''}
+      <div class="progress-track">
+        <div class="progress-label">Delivery Progress</div>
+        <div class="progress-steps">${prog}</div>
+        <div class="ps-names">${nameRow}</div>
+      </div>
+      ${driverBlock}
+      <div class="tl-title">Status Timeline</div>
+      <div class="tl">${timeline||'<div style="color:var(--muted);font-size:14px;">No updates yet.</div>'}</div>
+      ${podBlock}
+    </div>
+  </div>
+  <div class="notif-section">
+    <div class="notif-title">🔔 Recent Updates</div>
+    ${notifs||'<div style="color:var(--muted);font-size:14px;padding:8px 0;">No notifications yet.</div>'}
+  </div>`;
+}
+
+// ── ADMIN ──────────────────────────────────────
+function renderAdmin(){ renderStats(); renderTbl('tblBody',''); renderTbl('tblBody2',''); renderDriversTbl(); updateReports(); }
+
+function renderStats(){
+  const c = {};
+  STEPS.concat(['failed']).forEach(s=>c[s]=0);
+  orders.forEach(o=>{ if(c[o.status]!==undefined) c[o.status]++; });
+  document.getElementById('statsRow').innerHTML = `
+    <div class="scard"><div class="scard-val">${orders.length}</div><div class="scard-label">Total Orders</div></div>
+    <div class="scard"><div class="scard-val" style="color:var(--orange)">${(c.in_transit||0)+(c.out_for_delivery||0)+(c.picked_up||0)}</div><div class="scard-label">Active</div></div>
+    <div class="scard"><div class="scard-val" style="color:var(--green)">${c.delivered||0}</div><div class="scard-label">Delivered</div></div>
+    <div class="scard"><div class="scard-val" style="color:var(--amber)">${c.pending||0}</div><div class="scard-label">Pending</div></div>
+    <div class="scard"><div class="scard-val" style="color:var(--red)">${c.failed||0}</div><div class="scard-label">Failed</div></div>`;
+}
+
+function renderTbl(tbId, filter){
+  const tb = document.getElementById(tbId); if(!tb) return;
+  const list = filter
+    ? orders.filter(o => o.id.toLowerCase().includes(filter) || o.customer.toLowerCase().includes(filter) || (o.address||'').toLowerCase().includes(filter))
+    : orders;
+  if(list.length === 0){
+    tb.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted);">No orders yet — click "+ New Order" to create one.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(o=>`<tr>
+    <td class="td-id">${o.id}</td>
+    <td><div style="font-weight:600;">${o.customer}</div><div class="td-muted">${o.phone||''}</div></td>
+    <td class="td-muted">${o.address}</td>
+    <td>${o.driver||'<span style="color:var(--muted)">Unassigned</span>'}</td>
+    <td><span class="status-badge ${o.status}" style="font-size:12px;padding:4px 10px;">${SL[o.status]||o.status}</span></td>
+    <td class="td-muted">${o.eta||'—'}</td>
+    <td>
+      <button class="act-btn" onclick="openEditModal('${o.id}')">Edit</button>
+      <button class="act-btn act-del" onclick="deleteOrder('${o.id}')">✕</button>
+    </td>
+  </tr>`).join('');
+}
+
+window.filterTbl = function(v){ renderTbl('tblBody',v.toLowerCase()); renderTbl('tblBody2',v.toLowerCase()); };
+
+function renderDriversTbl(){
+  const tb = document.getElementById('driversTbl'); if(!tb) return;
+  document.getElementById('drActiveCount').textContent = DRIVERS.length;
+  tb.innerHTML = DRIVERS.map(d=>{
+    const active = orders.filter(o=>o.driver===d.name && o.status!=='delivered' && o.status!=='failed').length;
+    const done   = orders.filter(o=>o.driver===d.name && o.status==='delivered').length;
+    return `<tr>
+      <td><div style="font-weight:700;">${d.name}</div></td>
+      <td class="td-muted">${d.vehicle}</td>
+      <td class="td-muted">${d.phone}</td>
+      <td><span style="font-weight:700;color:var(--orange)">${active}</span></td>
+      <td><span style="font-weight:700;color:var(--green)">${done}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateReports(){
+  const rD=document.getElementById('rptDelivered');
+  const rF=document.getElementById('rptFailed');
+  if(rD) rD.textContent = orders.filter(o=>o.status==='delivered').length;
+  if(rF) rF.textContent = orders.filter(o=>o.status==='failed').length;
+}
+
+window.adminTab = function(el, tab){
+  document.querySelectorAll('#page-admin .sb-link').forEach(l=>l.classList.remove('active'));
+  el.classList.add('active');
+  ['dash','orders','drivers','reports'].forEach(t=>{
+    const el2=document.getElementById('admin-tab-'+t);
+    if(el2) el2.style.display = t===tab ? 'block' : 'none';
+  });
+  if(tab==='drivers') renderDriversTbl();
+  if(tab==='orders')  renderTbl('tblBody2','');
+};
+
+// ── ORDER MODAL ────────────────────────────────
+window.openAddModal = function(){
+  document.getElementById('modalTtl').textContent = 'New Order';
+  document.getElementById('editOrdId').value = '';
+  ['fId','fCust','fAddr','fPhone','fPkg','fEta','fNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fDriver').value = '';
+  document.getElementById('fStatus').value = 'pending';
+  document.getElementById('fId').readOnly  = false;
+  document.getElementById('orderModal').classList.add('open');
+};
+
+window.openEditModal = function(id){
+  const o = orders.find(x=>x.id===id); if(!o) return;
+  document.getElementById('modalTtl').textContent = 'Edit Order';
+  document.getElementById('editOrdId').value   = id;
+  document.getElementById('fId').value         = o.id;
+  document.getElementById('fId').readOnly      = true;   // can't change ID on edit
+  document.getElementById('fCust').value       = o.customer;
+  document.getElementById('fAddr').value       = o.address;
+  document.getElementById('fPhone').value      = o.phone||'';
+  document.getElementById('fPkg').value        = o.pkg||'';
+  document.getElementById('fDriver').value     = o.driver||'';
+  document.getElementById('fStatus').value     = o.status;
+  document.getElementById('fEta').value        = o.eta||'';
+  document.getElementById('fNotes').value      = o.notes||'';
+  document.getElementById('orderModal').classList.add('open');
+};
+
+window.saveOrder = async function(){
+  const id     = document.getElementById('fId').value.trim().toUpperCase().replace(/\s/g,'');
+  const cust   = document.getElementById('fCust').value.trim();
+  const addr   = document.getElementById('fAddr').value.trim();
+  if(!id||!cust||!addr){ toast('Please fill in Order ID, Customer Name and Address'); return; }
+
+  const editId = document.getElementById('editOrdId').value;
+  const status = document.getElementById('fStatus').value;
+  const btn    = document.getElementById('btnSaveOrder');
+
+  const payload = {
+    id,
+    customer : cust,
+    address  : addr,
+    phone    : document.getElementById('fPhone').value.trim(),
+    pkg      : document.getElementById('fPkg').value.trim(),
+    driver   : document.getElementById('fDriver').value,
+    status,
+    eta      : document.getElementById('fEta').value.trim(),
+    notes    : document.getElementById('fNotes').value.trim(),
+    updatedAt: serverTimestamp(),
+  };
+
+  btn.disabled=true; btn.textContent='Saving...';
+
+  try {
+    if(editId){
+      await setDoc(doc(db,'orders',editId), payload, {merge:true});
+      toast('Order updated ✅');
+    } else {
+      if(orders.find(o=>o.id===id)){ toast('Order ID already exists!'); btn.disabled=false; btn.textContent='Save Order'; return; }
+      // build initial timeline
+      const si = STEPS.indexOf(status);
+      payload.timeline = ['Order Placed','Picked Up','In Transit','Out for Delivery','Delivered'].map((ev,i)=>({
+        ev,
+        desc : i===0 ? 'Order confirmed and logged' : '',
+        time : i===0 ? nowFull() : 'Pending',
+        state: i<si ? 'done' : i===si ? 'active' : 'pending'
+      }));
+      payload.createdAt = serverTimestamp();
+      await setDoc(doc(db,'orders',id), payload);
+      toast('Order created ✅ — customers can now track it!');
+    }
+    closeModal('orderModal');
+  } catch(err){ toast('❌ Save failed: '+err.message); console.error(err); }
+
+  btn.disabled=false; btn.textContent='Save Order';
+};
+
+window.deleteOrder = async function(id){
+  if(!confirm(`Delete order ${id}?\nThis cannot be undone.`)) return;
+  try{
+    await deleteDoc(doc(db,'orders',id));
+    toast('Order deleted');
+  } catch(err){ toast('❌ '+err.message); }
+};
+
+// ── POD ────────────────────────────────────────
+window.openPodModal = function(){
+  const sel    = document.getElementById('podOrderSel');
+  const active = orders.filter(o=>o.status!=='delivered'&&o.status!=='failed');
+  sel.innerHTML = active.length
+    ? active.map(o=>`<option value="${o.id}">${o.id} — ${o.customer}</option>`).join('')
+    : '<option value="">No active orders available</option>';
+  podFile = null;
+  document.getElementById('podPreview').style.display   = 'none';
+  document.getElementById('uploadBarWrap').style.display = 'none';
+  document.getElementById('podNotes').value             = '';
+  document.getElementById('podModal').classList.add('open');
+};
+
+window.handlePOD = function(input){
+  if(!input.files[0]) return;
+  podFile = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('podImg').src              = e.target.result;
+    document.getElementById('podPreview').style.display = 'block';
+  };
+  reader.readAsDataURL(podFile);
+};
+
+window.savePOD = async function(){
+  const oid   = document.getElementById('podOrderSel').value;
+  if(!oid){ toast('Select an order first'); return; }
+  const notes = document.getElementById('podNotes').value.trim() || 'Delivery confirmed';
+  const btn   = document.getElementById('btnSavePOD');
+  btn.disabled=true; btn.textContent='Saving...';
+
+  try {
+    let imgUrl = null;
+
+    if(podFile){
+      // Upload photo to Firebase Storage
+      document.getElementById('uploadBarWrap').style.display='block';
+      const storageRef  = sRef(storage, `pod/${oid}_${Date.now()}`);
+      const uploadTask  = uploadBytesResumable(storageRef, podFile);
+      imgUrl = await new Promise((resolve, reject)=>{
+        uploadTask.on('state_changed',
+          snap => {
+            const pct = Math.round((snap.bytesTransferred/snap.totalBytes)*100);
+            document.getElementById('uploadFill').style.width = pct+'%';
+            document.getElementById('uploadLbl').textContent  = `Uploading photo... ${pct}%`;
+          },
+          reject,
+          async () => resolve(await getDownloadURL(uploadTask.snapshot.ref))
+        );
+      });
+      document.getElementById('uploadBarWrap').style.display='none';
+    }
+
+    // Mark all timeline steps done
+    const o  = orders.find(x=>x.id===oid);
+    const tl = (o?.timeline||[]).map((t,i,arr)=>({
+      ...t,
+      state: 'done',
+      desc : i===arr.length-1 ? '✅ '+notes : t.desc
+    }));
+
+    await setDoc(doc(db,'orders',oid), {
+      status   : 'delivered',
+      pod      : { notes, imgUrl: imgUrl||null, time: nowFull() },
+      timeline : tl,
+      updatedAt: serverTimestamp(),
+    }, {merge:true});
+
+    closeModal('podModal');
+    toast('📸 POD uploaded & order marked delivered ✅');
+  } catch(err){
+    toast('❌ Error: '+err.message); console.error(err);
+  }
+  btn.disabled=false; btn.textContent='Confirm Delivery';
+};
+
+// ── DRIVER ─────────────────────────────────────
+function renderDriver(){
+  const active = orders.filter(o=>o.status!=='delivered'&&o.status!=='failed');
+  const done   = orders.filter(o=>o.status==='delivered');
+
+  const makeCard = o => `
+  <div class="dcard">
+    <div class="dcard-header">
+      <div>
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;">${o.id}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;">${o.customer}</div>
+      </div>
+      <span class="status-badge ${o.status}" style="font-size:12px;padding:5px 12px;">${SL[o.status]||o.status}</span>
+    </div>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:10px;">📍 ${o.address}</div>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:16px;">📦 ${o.pkg||'—'} &nbsp;|&nbsp; 🕐 ETA: ${o.eta||'—'}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="update-status-btn" onclick="openStatusModal('${o.id}')">Update Status</button>
+      <button class="update-status-btn" style="background:var(--orange);border-color:var(--orange);" onclick="openPodFromDriver('${o.id}')">📸 POD</button>
+    </div>
+  </div>`;
+
+  document.getElementById('driverAssigned').innerHTML  = active.length
+    ? active.map(makeCard).join('')
+    : `<div class="empty-state"><div class="es-icon">🎉</div><div class="es-title">No active deliveries right now</div><div class="es-sub">Check back when new orders are assigned.</div></div>`;
+
+  document.getElementById('driverCompleted').innerHTML = done.length
+    ? done.map(makeCard).join('')
+    : `<div class="empty-state"><div class="es-icon">✅</div><div class="es-title">No completed deliveries yet</div></div>`;
+}
+
+window.driverTab = function(el, tab){
+  document.querySelectorAll('#page-driver .sb-link').forEach(l=>l.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('driver-tab-assigned').style.display  = tab==='assigned'  ? 'block' : 'none';
+  document.getElementById('driver-tab-completed').style.display = tab==='completed' ? 'block' : 'none';
+};
+
+window.openStatusModal = function(id){
+  document.getElementById('statusOrdId').value = id;
+  const o = orders.find(x=>x.id===id);
+  if(o) document.getElementById('statusSel').value = o.status;
+  document.getElementById('statusModal').classList.add('open');
+};
+
+window.confirmStatusUpdate = async function(){
+  const id  = document.getElementById('statusOrdId').value;
+  const ns  = document.getElementById('statusSel').value;
+  const o   = orders.find(x=>x.id===id); if(!o) return;
+  const si  = STEPS.indexOf(ns);
+  const btn = document.getElementById('btnStatusUpdate');
+  btn.disabled=true; btn.textContent='Updating...';
+
+  const tl = (o.timeline||[]).map((t,i)=>({
+    ...t,
+    state: i<si ? 'done' : i===si ? 'active' : 'pending',
+    time : (i<=si && t.time==='Pending') ? nowFull() : t.time
+  }));
+
+  try {
+    await setDoc(doc(db,'orders',id),
+      { status:ns, timeline:tl, updatedAt:serverTimestamp() },
+      { merge:true }
+    );
+    closeModal('statusModal');
+    toast(`Status updated to ${SL[ns]}`);
+  } catch(err){ toast('❌ '+err.message); }
+  btn.disabled=false; btn.textContent='Update';
+};
+
+window.openPodFromDriver = function(id){
+  const sel    = document.getElementById('podOrderSel');
+  const active = orders.filter(o=>o.status!=='delivered'&&o.status!=='failed');
+  sel.innerHTML = active.map(o=>`<option value="${o.id}" ${o.id===id?'selected':''}>${o.id} — ${o.customer}</option>`).join('');
+  podFile = null;
+  document.getElementById('podPreview').style.display   = 'none';
+  document.getElementById('uploadBarWrap').style.display = 'none';
+  document.getElementById('podNotes').value             = '';
+  document.getElementById('podModal').classList.add('open');
+};
+
+// ── CHAT ───────────────────────────────────────
+window.openChat   = function(){ document.querySelector('.chat-fab').click(); };
+window.toggleChat = function(){
+  chatOpen = !chatOpen;
+  document.getElementById('chatWindow').classList.toggle('open', chatOpen);
+  if(chatOpen){
+    const msgs = document.getElementById('chatMsgs');
+    if(msgs.children.length === 0){
+      setTimeout(()=>{
+        saveChat("👋 Hi there! Welcome to SwiftDrop support. How can we help you today?", 'bot');
+      }, 400);
+    }
+    setTimeout(()=>document.getElementById('chatIn').focus(), 300);
+  }
+};
+
+window.sendChat = async function(){
+  const inp  = document.getElementById('chatIn');
+  const text = inp.valu
